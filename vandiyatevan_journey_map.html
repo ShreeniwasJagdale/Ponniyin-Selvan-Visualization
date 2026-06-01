@@ -1,0 +1,250 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:transparent}
+#wrap{font-family:var(--font-sans);position:relative;width:100%;padding:1rem 0}
+#map-container{position:relative;width:100%;background:linear-gradient(160deg,#e8f4e8 0%,#d4e8f0 40%,#b8d4e8 70%,#9fc4dc 100%);border-radius:var(--border-radius-lg);border:0.5px solid var(--color-border-tertiary);overflow:hidden;min-height:640px}
+#map-svg{width:100%;height:640px;display:block}
+.stop-dot{cursor:pointer;transition:all 0.2s}
+.stop-dot:hover circle{filter:brightness(1.2)}
+.stop-dot.active circle.outer{stroke-width:3}
+#info-panel{position:absolute;right:12px;top:12px;width:230px;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-lg);padding:1rem;pointer-events:none;opacity:0;transition:opacity 0.25s;z-index:10}
+#info-panel.visible{opacity:1;pointer-events:auto}
+#info-panel .stop-num{font-size:11px;font-weight:500;color:var(--color-text-secondary);margin-bottom:4px;letter-spacing:0.05em;text-transform:uppercase}
+#info-panel .stop-name{font-size:16px;font-weight:500;color:var(--color-text-primary);margin-bottom:6px}
+#info-panel .stop-desc{font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+#info-panel .stop-events{margin-top:8px;border-top:0.5px solid var(--color-border-tertiary);padding-top:8px}
+#info-panel .event-item{font-size:12px;color:var(--color-text-secondary);padding:2px 0;display:flex;gap:6px}
+#info-panel .event-item::before{content:"·";color:var(--color-text-tertiary);flex-shrink:0}
+#legend{position:absolute;left:12px;bottom:12px;background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:8px 12px;font-size:12px;color:var(--color-text-secondary)}
+#legend div{display:flex;align-items:center;gap:8px;margin:3px 0}
+#legend .leg-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+#hint{text-align:center;font-size:12px;color:var(--color-text-tertiary);margin-top:8px}
+</style>
+
+<div id="wrap">
+<h2 class="sr-only">Interactive map of Vandiyatevan's journey in Ponniyin Selvan, Books 1 and 2</h2>
+<div id="map-container">
+<svg id="map-svg" viewBox="0 0 560 640" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<marker id="arr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+<path d="M0,0 L0,6 L6,3 z" fill="#B5340A" opacity="0.7"/>
+</marker>
+<filter id="land-shadow" x="-5%" y="-5%" width="110%" height="110%">
+<feDropShadow dx="1" dy="2" stdDeviation="3" flood-color="#1a6a3a" flood-opacity="0.15"/>
+</filter>
+</defs>
+
+<!-- Sea background -->
+<rect width="560" height="640" fill="#a8cfe0" opacity="0.5"/>
+
+<!-- Tamil Nadu landmass -->
+<path d="M60,20 L320,20 L340,80 L360,140 L370,200 L365,260 L340,320 L310,380 L280,430 L260,480 L240,520 L220,560 L200,590 L180,620 L160,630 L140,620 L120,580 L100,530 L80,470 L65,410 L55,350 L50,280 L55,200 L60,120 Z" fill="#c8dbb8" stroke="#8aaa78" stroke-width="0.5" filter="url(#land-shadow)"/>
+
+<!-- Sri Lanka landmass -->
+<path d="M290,490 L310,480 L335,490 L355,510 L365,540 L360,575 L345,600 L325,615 L305,610 L285,595 L275,570 L275,540 L280,510 Z" fill="#b8d4a8" stroke="#8aaa78" stroke-width="0.5" filter="url(#land-shadow)"/>
+
+<!-- Kollidam River -->
+<path d="M120,235 Q180,240 230,250 Q270,255 320,245" fill="none" stroke="#7ab5d4" stroke-width="2" opacity="0.7"/>
+<text x="175" y="232" font-size="9" fill="#4a90b8" opacity="0.8" font-family="var(--font-sans)">Kollidam</text>
+
+<!-- Cauvery River -->
+<path d="M100,300 Q160,305 210,300 Q255,295 300,285" fill="none" stroke="#7ab5d4" stroke-width="1.5" opacity="0.6"/>
+<text x="160" y="292" font-size="9" fill="#4a90b8" opacity="0.8" font-family="var(--font-sans)">Cauvery</text>
+
+<!-- Palk Strait labels -->
+<text x="380" y="460" font-size="10" fill="#3a78a0" opacity="0.6" font-family="var(--font-sans)" font-style="italic">Palk</text>
+<text x="375" y="472" font-size="10" fill="#3a78a0" opacity="0.6" font-family="var(--font-sans)" font-style="italic">Strait</text>
+
+<!-- Bay of Bengal -->
+<text x="395" y="280" font-size="11" fill="#3a78a0" opacity="0.5" font-family="var(--font-sans)" font-style="italic">Bay of</text>
+<text x="390" y="294" font-size="11" fill="#3a78a0" opacity="0.5" font-family="var(--font-sans)" font-style="italic">Bengal</text>
+
+<!-- Land labels -->
+<text x="130" y="180" font-size="13" fill="#4a7a38" opacity="0.5" font-family="var(--font-sans)" font-style="italic">Tamil Nadu</text>
+<text x="295" y="555" font-size="11" fill="#4a7a38" opacity="0.5" font-family="var(--font-sans)" font-style="italic">Lanka</text>
+
+<!-- Ngaga Island -->
+<ellipse cx="280" cy="490" rx="12" ry="7" fill="#b8d4a8" stroke="#8aaa78" stroke-width="0.5"/>
+<text x="248" y="505" font-size="8" fill="#4a7a38" opacity="0.7" font-family="var(--font-sans)">Ngaga Is.</text>
+
+<!-- Bhuta Island -->
+<ellipse cx="255" cy="530" rx="10" ry="6" fill="#b8d4a8" stroke="#8aaa78" stroke-width="0.5"/>
+<text x="220" y="544" font-size="8" fill="#4a7a38" opacity="0.7" font-family="var(--font-sans)">Bhuta Is.</text>
+
+<!-- JOURNEY PATH - main route -->
+<path id="main-path" d="M148,58 L160,110 L195,155 L200,215 L195,260 L185,305 L175,340 L165,380 L255,460 L250,525 L310,540 L318,560" 
+  fill="none" stroke="#B5340A" stroke-width="2" stroke-dasharray="6,4" opacity="0.75" marker-end="url(#arr)"/>
+
+<!-- Sea route line -->
+<path d="M165,380 L230,420 L265,460 L270,488 L260,527 L310,540" 
+  fill="none" stroke="#1565a0" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.5"/>
+
+<!-- SEA VOYAGE PATH (ship route) -->
+<path d="M165,380 Q340,350 380,420 Q410,460 370,500 Q350,520 318,560" 
+  fill="none" stroke="#1565a0" stroke-width="1.5" stroke-dasharray="3,5" opacity="0.4"/>
+
+<!-- STOP MARKERS -->
+<!-- 1: Tondaimandalam -->
+<g class="stop-dot" data-id="1" transform="translate(148,58)">
+  <circle class="outer" r="14" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5" opacity="0.9"/>
+  <circle r="7" fill="#534AB7"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">1</text>
+</g>
+
+<!-- 2: Veeranarayana Town -->
+<g class="stop-dot" data-id="2" transform="translate(160,110)">
+  <circle class="outer" r="13" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#7F77DD"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">2</text>
+</g>
+
+<!-- 3: Kadambur -->
+<g class="stop-dot" data-id="3" transform="translate(195,155)">
+  <circle class="outer" r="13" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#7F77DD"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">3</text>
+</g>
+
+<!-- 4: Kollidam -->
+<g class="stop-dot" data-id="4" transform="translate(200,215)">
+  <circle class="outer" r="13" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#1D9E75"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">4</text>
+</g>
+
+<!-- 5: Kudantai -->
+<g class="stop-dot" data-id="5" transform="translate(195,260)">
+  <circle class="outer" r="13" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#7F77DD"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">5</text>
+</g>
+
+<!-- 6: Tiruvaiyaru -->
+<g class="stop-dot" data-id="6" transform="translate(185,305)">
+  <circle class="outer" r="13" fill="#EEEDFE" stroke="#534AB7" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#7F77DD"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">6</text>
+</g>
+
+<!-- 7: Thanjavur -->
+<g class="stop-dot" data-id="7" transform="translate(175,340)">
+  <circle class="outer" r="16" fill="#FAEEDA" stroke="#854F0B" stroke-width="2" opacity="0.95"/>
+  <circle r="9" fill="#BA7517"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">7</text>
+</g>
+
+<!-- 8: Pazhaiyarai -->
+<g class="stop-dot" data-id="8" transform="translate(165,380)">
+  <circle class="outer" r="16" fill="#FAEEDA" stroke="#854F0B" stroke-width="2" opacity="0.95"/>
+  <circle r="9" fill="#BA7517"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">8</text>
+</g>
+
+<!-- 9: Kaddikorai -->
+<g class="stop-dot" data-id="9" transform="translate(255,460)">
+  <circle class="outer" r="13" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#1D9E75"/>
+  <text text-anchor="middle" y="4" font-size="9" fill="white" font-weight="500" font-family="var(--font-sans)">9</text>
+</g>
+
+<!-- 10: Ngaga Island -->
+<g class="stop-dot" data-id="10" transform="translate(280,490)">
+  <circle class="outer" r="12" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5" opacity="0.9"/>
+  <circle r="5" fill="#378ADD"/>
+  <text text-anchor="middle" y="4" font-size="8" fill="white" font-weight="500" font-family="var(--font-sans)">10</text>
+</g>
+
+<!-- 11: Bhuta Island -->
+<g class="stop-dot" data-id="11" transform="translate(255,530)">
+  <circle class="outer" r="12" fill="#E6F1FB" stroke="#185FA5" stroke-width="1.5" opacity="0.9"/>
+  <circle r="5" fill="#378ADD"/>
+  <text text-anchor="middle" y="4" font-size="8" fill="white" font-weight="500" font-family="var(--font-sans)">11</text>
+</g>
+
+<!-- 12: Mathottam -->
+<g class="stop-dot" data-id="12" transform="translate(310,540)">
+  <circle class="outer" r="13" fill="#FAECE7" stroke="#993C1D" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#D85A30"/>
+  <text text-anchor="middle" y="4" font-size="8" fill="white" font-weight="500" font-family="var(--font-sans)">12</text>
+</g>
+
+<!-- 13: Anuradhapuram -->
+<g class="stop-dot" data-id="13" transform="translate(318,560)">
+  <circle class="outer" r="13" fill="#FAECE7" stroke="#993C1D" stroke-width="1.5" opacity="0.9"/>
+  <circle r="6" fill="#D85A30"/>
+  <text text-anchor="middle" y="4" font-size="8" fill="white" font-weight="500" font-family="var(--font-sans)">13</text>
+</g>
+
+<!-- Place name labels -->
+<text x="167" y="50" font-size="10" fill="#3C3489" font-family="var(--font-sans)" font-weight="500">Tondaimandalam</text>
+<text x="173" y="102" font-size="9.5" fill="#3C3489" font-family="var(--font-sans)">Veeranarayana</text>
+<text x="210" y="150" font-size="9.5" fill="#3C3489" font-family="var(--font-sans)">Kadambur</text>
+<text x="213" y="218" font-size="9.5" fill="#085041" font-family="var(--font-sans)">Kollidam</text>
+<text x="210" y="262" font-size="9.5" fill="#3C3489" font-family="var(--font-sans)">Kudantai</text>
+<text x="198" y="307" font-size="9.5" fill="#3C3489" font-family="var(--font-sans)">Tiruvaiyaru</text>
+<text x="138" y="336" font-size="10" fill="#633806" font-family="var(--font-sans)" font-weight="500">Thanjavur</text>
+<text x="126" y="374" font-size="10" fill="#633806" font-family="var(--font-sans)" font-weight="500">Pazhaiyarai</text>
+<text x="265" y="455" font-size="9.5" fill="#085041" font-family="var(--font-sans)">Kaddikorai</text>
+<text x="295" y="505" font-size="8.5" fill="#185FA5" font-family="var(--font-sans)">Mathottam</text>
+<text x="270" y="545" font-size="8.5" fill="#185FA5" font-family="var(--font-sans)">Anuradhapuram</text>
+
+<!-- Ship icon near sea route -->
+<text x="350" y="395" font-size="14" fill="#1565a0" opacity="0.5" font-family="var(--font-sans)">⛵</text>
+<text x="342" y="408" font-size="8" fill="#1565a0" opacity="0.6" font-family="var(--font-sans)">Arab ship</text>
+
+</svg>
+
+<div id="info-panel">
+  <div class="stop-num" id="p-num">Stop 1</div>
+  <div class="stop-name" id="p-name">Tondaimandalam</div>
+  <div class="stop-desc" id="p-desc"></div>
+  <div class="stop-events" id="p-events"></div>
+</div>
+
+<div id="legend">
+  <div><span class="leg-dot" style="background:#534AB7"></span>Chola heartland stops</div>
+  <div><span class="leg-dot" style="background:#BA7517"></span>Royal capitals</div>
+  <div><span class="leg-dot" style="background:#1D9E75"></span>River crossings &amp; coast</div>
+  <div><span class="leg-dot" style="background:#D85A30"></span>Lanka stops</div>
+</div>
+</div>
+<p id="hint">Click any numbered stop to learn what happened there</p>
+</div>
+
+<script>
+const stops = {
+  1:{num:"Stop 1",name:"Tondaimandalam",desc:"The story begins here — Vandiyatevan's homeland, a northern region of the Chola kingdom. He sets out as a royal messenger carrying secret letters from Crown Prince Aditha Karikalan.",events:["Carries letters for Kunthavai & Periya Velar","Begins southward journey to Chola heartland"]},
+  2:{num:"Stop 2",name:"Veeranarayana Town",desc:"Vandiyatevan passes through this town, picking up early hints of conspiracies against the Chola crown. He encounters suspicious characters watching the roads.",events:["Senses political intrigue","Observes enemy spies on the road"]},
+  3:{num:"Stop 3",name:"Kadambur (Kandanaraman's Place)",desc:"He visits the palace of Kadambur Sambuvarayar — a feudal lord secretly plotting against the Cholas. Vandiyatevan secretly overhears a dangerous conspiratorial meeting.",events:["Overhears the conspiracy meeting","Meets Nandini, the enchanting spy","Narrow escape from the palace"]},
+  4:{num:"Stop 4",name:"Kollidam River Crossing",desc:"The great river Kollidam must be crossed. Near the Topdaiman region, an elephant berserk attack creates chaos — later revealed to be a planned assassination attempt on Vandiyatevan.",events:["Elephant berserk — random or planned attack?","Topdaiman region — Ravidasan's men lurk","Escapes across the river"]},
+  5:{num:"Stop 5",name:"Kudantai (Kumbakonam)",desc:"Vandiyatevan visits a famous astrologer in Kudantai. The astrologer reads ominous signs in the stars, hinting at turmoil for the Chola throne.",events:["Consults the Kudantai astrologer","Prophecy of danger to the kingdom","Glimpses Ponniyin Selvan's destiny in the stars"]},
+  6:{num:"Stop 6",name:"Tiruvaiyaru",desc:"He stops at Tiruvaiyaru, sacred town on the Cauvery, and meets the poet Sambandar. Poetry, devotion, and coded messages intertwine here.",events:["Meets the poet Sambandar","Receives coded guidance","Sacred Cauvery town — spiritual interlude"]},
+  7:{num:"Stop 7",name:"Thanjavur",desc:"The magnificent Chola capital. Vandiyatevan delivers his messages and witnesses the political intrigues at the heart of the empire, including the failing health of Emperor Sundara Chola.",events:["Delivers letters to Princess Kunthavai","Witnesses Emperor Sundara Chola's illness","Feels the weight of succession crisis"]},
+  8:{num:"Stop 8",name:"Pazhaiyarai",desc:"The queen-mother's palace town — spiritual and feminine heart of the Chola empire. Vandiyatevan meets Princess Kunthavai fully, and new plans are set in motion to send him to Lanka.",events:["Deep meeting with Kunthavai","Mission assigned: find Arulmozhivarman in Lanka","Departure south — toward the sea"]},
+  9:{num:"Stop 9",name:"Kaddikorai",desc:"The southeastern coast of Tamil Nadu — the jumping-off point to Lanka. Vandiyatevan reaches the shore and boards a vessel heading across the Palk Strait.",events:["Reaches the coast","Boards ship across Palk Strait","The sea journey begins"]},
+  10:{num:"Stop 10",name:"Ngaga Island",desc:"A small island nearest to Lanka in the Palk Strait. Used as a waypoint, it marks the transition from the Tamil mainland to the Lankan world.",events:["Brief stop on sea route","Closest point to Lanka","Arab sailors and local boatmen cross here"]},
+  11:{num:"Stop 11",name:"Bhuta Island (Bodha Island)",desc:"Another island stop in the strait, steeped in legend and mystery. Treacherous currents and hidden dangers make this a tense passage.",events:["Stormy or treacherous crossing","Island of spirits — local lore","Vandiyatevan nears Lankan shore"]},
+  12:{num:"Stop 12",name:"Mathottam (Mannar area)",desc:"The northern Lankan port where Vandiyatevan lands. A crucial meeting takes place here between a Chief Minister and Ponniyin Selvan (Arulmozhivarman). Tiramalai and Periya Velar are also present.",events:["Chief Minister meets Ponniyin Selvan","Tiramalai & Periya Velar present","Vandiyatevan finally reaches Lanka"]},
+  13:{num:"Stop 13",name:"Anuradhapuram",desc:"The ancient sacred capital of Lanka. The climactic Book 2 meeting occurs here — Parthidendra Pallavan meets Ponniyin Selvan. Buddha's teachings resonate in this city, and King Valagambahu's legacy looms over Tampullai nearby.",events:["Parthidendra ↔ Ponniyin Selvan meeting","King Valagambahu's city — Tampullai nearby","Buddhist shrines and Lankan palace intrigue","End of Book 2 journey"]}
+};
+
+const panel = document.getElementById('info-panel');
+let active = null;
+
+document.querySelectorAll('.stop-dot').forEach(el=>{
+  el.addEventListener('click',function(){
+    const id = this.dataset.id;
+    const d = stops[id];
+    if(!d) return;
+    document.querySelectorAll('.stop-dot').forEach(x=>x.classList.remove('active'));
+    this.classList.add('active');
+    document.getElementById('p-num').textContent = d.num;
+    document.getElementById('p-name').textContent = d.name;
+    document.getElementById('p-desc').textContent = d.desc;
+    const ev = document.getElementById('p-events');
+    ev.innerHTML = d.events.map(e=>`<div class="event-item">${e}</div>`).join('');
+    panel.classList.add('visible');
+  });
+});
+</script>
